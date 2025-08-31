@@ -1,0 +1,585 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دفتر دوام — איובי לחשמל ושיפוצים (PWA v3.1)</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="دفتر دوام">
+<meta name="theme-color" content="#cc5a00">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<link rel="icon" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" sizes="512x512" href="icons/icon-512.png">
+<style>
+  :root {{ --brand:#cc5a00; --brand-weak:#ffe3cc; --ink:#111; --bg:#fff; --card:#fff7f0; --border:#e6e6e6; --shadow:0 2px 10px rgba(0,0,0,.06); color-scheme: light dark; }}
+  @media (prefers-color-scheme: dark){{ :root {{ --ink:#eee; --bg:#111; --card:#1a1410; --border:#2d2d2d; --brand-weak:#43220f; }} }}
+  * {{ box-sizing: border-box; }}
+  html, body {{ height: 100%; }}
+  body {{ margin: 0; color: var(--ink); background: var(--bg); font-family: -apple-system, "SF Pro Text", BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 18px; line-height: 1.5; padding: 12px; }}
+  .app {{ min-height: 100svh; display: grid; grid-template-rows: auto 1fr; gap: 12px; }}
+  header.appbar {{ display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 18px; background: #fff; box-shadow: var(--shadow); position: sticky; top: 8px; z-index: 10; }}
+  @media (prefers-color-scheme: dark){{ header.appbar{{ background:#161616; }} }}
+  .brand {{ display:flex; align-items:center; gap:14px; }}
+  .brand img {{ width: 68px; height:68px; object-fit:contain; border-radius: 12px; background:#fff; border:1px solid #eee; }}
+  @media (prefers-color-scheme: dark){{ .brand img{{ background:#222; border-color:#333; }} }}
+  .brand h1 {{ font-size: 22px; margin:0; line-height:1.2; }}
+  .tag {{ display:inline-block; background: var(--brand-weak); color: var(--brand); border:1px solid var(--brand); padding: 3px 10px; border-radius:999px; font-size:13px; }}
+  .main {{ display: grid; gap: 12px; grid-template-columns: 420px 1fr; align-items: start; }}
+  @media (orientation: portrait) {{ .main {{ grid-template-columns: 1fr; }} }}
+  .panel {{ border:1px solid var(--border); border-radius: 18px; background:#fff; box-shadow: var(--shadow); padding: 14px; }}
+  @media (prefers-color-scheme: dark){{ .panel{{ background:#161616; }} }}
+  .panel h2 {{ font-size: 18px; margin: 0 0 10px; color: var(--brand); }}
+  .section {{ border:1px dashed var(--border); border-radius: 14px; padding: 12px; margin-bottom: 12px; background:#fff; }}
+  @media (prefers-color-scheme: dark){{ .section{{ background:#141414; }} }}
+  .section h3 {{ margin: 0 0 10px; font-size: 17px; color:#333; }}
+  @media (prefers-color-scheme: dark){{ .section h3{{ color:#ddd; }} }}
+  label {{ display:block; margin: 8px 0 6px; }}
+  input[type="text"], input[type="number"], input[type="date"], input[type="month"], select {{ width: 100%; padding: 12px 14px; border: 1px solid #bbb; border-radius: 10px; font-size: 18px; background:#fff; color:#000; }}
+  @media (prefers-color-scheme: dark){{ input, select {{ background:#161616; color:#eee; border-color:#3a3a3a; }} }}
+  .row {{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }}
+  button {{ padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; background:#f7f7f7; font-size: 18px; cursor: pointer; }}
+  .primary {{ background: var(--brand); color:#fff; border-color: var(--brand); }}
+  .ghost {{ background:#fff; }}
+  @media (prefers-color-scheme: dark){{ .ghost{{ background:#1b1b1b; color:#eee; }} }}
+  .muted {{ color:#888; font-size: 14px; }}
+  .chip {{ display:inline-flex; align-items:center; background:#f9f9f9; border:1px solid #eee; border-radius:22px; padding:8px 12px; margin:6px 8px 0 0; }}
+  @media (prefers-color-scheme: dark){{ .chip{{ background:#1b1b1b; border-color:#2a2a2a; }} }}
+  .chip button {{ background: transparent; margin: 0 0 0 8px; padding: 0 8px; border:0; color:#b00; font-size:18px; }}
+  table {{ width: 100%; border-collapse: collapse; background:#fff; }}
+  @media (prefers-color-scheme: dark){{ table{{ background:#181818; }} }}
+  th, td {{ border-bottom: 1px solid var(--border); padding: 10px 8px; text-align: start; font-size: 16px; }}
+  thead th {{ background:#fafafa; }}
+  @media (prefers-color-scheme: dark){{ thead th{{ background:#222; }} }}
+  tfoot td {{ font-weight: 800; }}
+  .scroller {{ max-height: 56vh; overflow: auto; border:1px solid var(--border); border-radius: 14px; }}
+  .card {{ border:1px solid var(--border); border-radius: 14px; padding: 10px 12px; background: var(--card); }}
+  .toast {{ position:fixed; inset-inline:0; bottom:18px; display:flex; justify-content:center; pointer-events:none; }}
+  .toast > span {{ background:#111; color:#fff; padding:10px 14px; border-radius:999px; box-shadow: var(--shadow); opacity:.96; }}
+  .hidden {{ display:none !important; }}
+  .help {{ font-size:14px; color:#666; margin-top:6px }}
+  @media (prefers-color-scheme: dark){{ .help{{ color:#aaa; }} }}
+  @media print {{ body {{ padding: 0; }} header.appbar, .panel.left {{ display:none !important; }} .panel.right {{ border:0; box-shadow:none; }} }}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="appbar">
+    <div class="brand">
+      <img id="logo" alt="Logo">
+      <div>
+        <h1 id="brandTitle">איובי לחשמל ושיפוצים</h1>
+        <span class="tag">Timesheet — PWA</span>
+      </div>
+    </div>
+    <div class="toolbar">
+      <label class="inline"><input type="file" id="logoPicker" accept="image/*"> رفع الشعار</label>
+      <button class="ghost" id="btnClearLogo" type="button">مسح الشعار</button>
+      <button class="ghost" id="btnSaveState" type="button">حفظ</button>
+      <button class="ghost" id="btnReset" type="button">إعادة ضبط</button>
+      <button class="ghost" id="btnTheme" type="button">🌙/☀️</button>
+      <button class="ghost" id="btnExportJSON" type="button">تصدير نسخة احتياطية</button>
+      <label class="inline"><input id="importJSON" type="file" accept="application/json"> استيراد</label>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="panel left">
+      <h2>لوحة التحكم</h2>
+
+      <div class="section">
+        <h3>العمّال</h3>
+        <div class="row">
+          <div><label>اسم العامل</label><input id="wName" type="text" placeholder="مثال: محمد"></div>
+          <div><label>الأجر اليومي</label><input id="wRate" type="text" inputmode="decimal" placeholder="مثال: 200"></div>
+        </div>
+        <div class="row">
+          <button class="primary" id="btnAddWorker" type="button">إضافة عامل</button>
+          <span class="muted" style="align-self:center;">اضغط × لحذف عامل</span>
+        </div>
+        <div id="workersChips"></div>
+        <div class="help">كل إضافة/حذف تُحفظ تلقائيًا ويمكنك الضغط على “حفظ” للتأكيد.</div>
+      </div>
+
+      <div class="section">
+        <h3>إدخال يوم عمل</h3>
+        <div class="row">
+          <div><label>التاريخ</label><input id="sDate" type="date"></div>
+          <div><label>الموقع</label><input id="sSite" type="text" placeholder="مثال: مشروع A"></div>
+        </div>
+        <label>اختيار العمّال</label>
+        <div id="workersSelect"></div>
+        <label>ملاحظات (اختياري)</label>
+        <input id="sNotes" type="text" placeholder="...">
+        <div class="row">
+          <button class="primary" id="btnAddShift" type="button">إضافة اليوم</button>
+          <span class="muted" style="align-self:center;">يتم الحفظ تلقائيًا على هذا الجهاز</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>بحث وتحليلات</h3>
+        <label>بحث عن عامل</label>
+        <input id="qWorker" list="workersList" type="text" placeholder="اكتب اسم العامل">
+        <datalist id="workersList"></datalist>
+        <div class="row">
+          <select id="workerSort">
+            <option value="dateAsc">الأقدم ← الأحدث</option>
+            <option value="dateDesc">الأحدث ← الأقدم</option>
+          </select>
+          <button class="ghost" id="btnSearchWorker" type="button">عرض أيام العامل</button>
+        </div>
+        <div class="row">
+          <button class="ghost" id="btnExportWorker" type="button">تصدير CSV</button>
+          <button class="ghost" id="btnPrintWorker" type="button">تقرير PDF</button>
+        </div>
+        <div id="workerMonthCard" class="card hidden"></div>
+
+        <hr style="margin:10px 0;border:none;border-top:1px dashed var(--border)">
+
+        <label>إحصائيات موقع عمل</label>
+        <select id="siteSelect"></select>
+        <div class="row">
+          <select id="siteSort">
+            <option value="dateAsc">الأقدم ← الأحدث</option>
+            <option value="dateDesc">الأحدث ← الأقدم</option>
+          </select>
+          <button class="ghost" id="btnSiteStats" type="button">عرض إحصائيات الموقع</button>
+        </div>
+        <div class="row">
+          <button class="ghost" id="btnExportSite" type="button">تصدير CSV</button>
+          <button class="ghost" id="btnPrintSite" type="button">تقرير PDF</button>
+        </div>
+
+        <div class="row">
+          <div><label>تصفية بالشهر (اختياري)</label><input id="qMonth" type="month"></div>
+          <div style="display:flex; align-items:end; gap:8px;"><label class="inline"><input id="chkAnalyticsFriSat" type="checkbox" checked> <span>تطبيق إخفاء الجمعة/السبت</span></label></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel right">
+      <div class="section">
+        <h3>سجل الشهر</h3>
+        <div class="row">
+          <div><label>شهر</label><input id="mMonth" type="month"></div>
+          <div style="display:flex; align-items:end; gap:8px; justify-content:flex-end;">
+            <button class="ghost" id="btnShow" type="button">عرض</button>
+            <button class="ghost" id="btnFriSat" type="button"><span id="friSatLabel">إظهار الجمعة والسبت</span></button>
+            <button class="ghost" id="btnPrint" type="button">طباعة / PDF</button>
+            <button class="primary" id="btnExport" type="button">تصدير CSV</button>
+          </div>
+        </div>
+
+        <div class="scroller">
+          <table id="monthTable">
+            <thead><tr><th>التاريخ</th><th>الموقع</th><th>عدد العمّال</th><th>الأسماء</th><th>الإجمالي</th></tr></thead>
+            <tbody></tbody>
+            <tfoot><tr><td colspan="4">المجموع الشهري</td><td id="monthTotal">0</td></tr></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>نتائج البحث والإحصائيات</h3>
+        <div id="workerResult" class="hidden" style="margin-bottom:12px;">
+          <div class="card" id="workerSummary"></div>
+          <div class="scroller" style="max-height: 32vh;">
+            <table>
+              <thead><tr><th>التاريخ</th><th>الموقع</th><th>الأسماء</th><th>أجر العامل</th></tr></thead>
+              <tbody id="workerTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="siteResult" class="hidden">
+          <div class="card" id="siteSummary"></div>
+          <div class="scroller" style="max-height: 32vh;">
+            <table>
+              <thead><tr><th>التاريخ</th><th>العمّال</th><th>العدد</th><th>الإجمالي</th></tr></thead>
+              <tbody id="siteTbody"></tbody>
+            </table>
+          </div>
+          <h4 style="margin:12px 0 6px;">عدد الأيام لكل عامل في هذا الموقع</h4>
+          <div class="scroller" style="max-height: 28vh;">
+            <table>
+              <thead><tr><th>العامل</th><th>الأيام</th></tr></thead>
+              <tbody id="siteWorkerDays"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"><span>تم الحفظ ✅</span></div>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('./sw.js'); });
+}
+
+var DBKEY = "ayoubi-timesheet-pwa-v3-1";
+function save(){ localStorage.setItem(DBKEY, JSON.stringify(state)); }
+function load(){ try { return JSON.parse(localStorage.getItem(DBKEY)); } catch(e){ return null; } }
+function $(id){ return document.getElementById(id); }
+function startsWith(str, prefix){ return String(str).indexOf(String(prefix))===0; }
+function normalizeRate(txt){ if (typeof txt !== "string") return Number(txt)||0; var cleaned = txt.replace(/,/g, '.').replace(/[^\d.\-]/g, '').trim(); var v = parseFloat(cleaned); return isFinite(v) ? v : NaN; }
+
+var state = load() || {{ workers: [], shifts: [], hideFriSat: true, dir: "rtl", logo: null, theme: "auto", brand: "איובי לחשמל ושיפוצים", accent:"#cc5a00" }};
+document.documentElement.dir = state.dir;
+
+function applyTheme(){ var root = document.documentElement; if(state.accent) root.style.setProperty('--brand', state.accent); }
+function toast(){ var t=$('toast'); t.className='toast'; setTimeout(function(){ t.className='toast hidden'; }, 1200); }
+
+function renderWorkers(){
+  var chips = $("workersChips"); chips.innerHTML="";
+  var i, w;
+  for(i=0;i<state.workers.length;i++){
+    w = state.workers[i];
+    var el = document.createElement("span"); el.className="chip";
+    el.innerHTML = "<strong>"+w.name+"</strong>&nbsp;—&nbsp;"+Number(w.rate).toFixed(2)+" <button aria-label='remove' onclick='delWorker("+i+")'>×</button>";
+    chips.appendChild(el);
+  }
+  var sel = $("workersSelect"); sel.innerHTML="";
+  for(i=0;i<state.workers.length;i++){
+    w = state.workers[i];
+    var id = "wsel_"+i;
+    var label = document.createElement("label");
+    label.style.display="inline-flex"; label.style.alignItems="center"; label.style.marginInlineEnd="12px";
+    label.innerHTML = "<input type='checkbox' id='"+id+"' data-index='"+i+"'> <span style='margin:0 6px;'>"+w.name+" ("+Number(w.rate).toFixed(0)+")</span>";
+    sel.appendChild(label);
+  }
+  var seen = {}; var dl = document.getElementById("workersList"); dl.innerHTML="";
+  for(i=0;i<state.workers.length;i++){ w = state.workers[i]; if(!seen[w.name]){ seen[w.name]=1; var o=document.createElement("option"); o.value=w.name; dl.appendChild(o);} }
+  for(i=0;i<state.shifts.length;i++){ var s = state.shifts[i], j; for(j=0;j<s.workers.length;j++){ var wn = s.workers[j].name; if(!seen[wn]){ seen[wn]=1; var o2=document.createElement("option"); o2.value=wn; dl.appendChild(o2);} } }
+  document.getElementById("brandTitle").textContent = state.brand || "دفتر دوام";
+}
+
+function renderSitesSelect(){
+  var sel = $("siteSelect"); sel.innerHTML="";
+  var sitesObj = {}; var i;
+  for(i=0;i<state.shifts.length;i++){ var name = (state.shifts[i].site||'').replace(/^\s+|\s+$/g,''); if(name){ sitesObj[name]=1; } }
+  var sites=[], key; for(key in sitesObj){ if(sitesObj.hasOwnProperty(key)) sites.push(key); }
+  sites.sort(function(a,b){ return a.localeCompare(b); });
+  if(sites.length===0){ var oo=document.createElement("option"); oo.textContent="—"; sel.appendChild(oo); return; }
+  for(i=0;i<sites.length;i++){ var o=document.createElement("option"); o.value=sites[i]; o.textContent=sites[i]; sel.appendChild(o); }
+}
+
+function refreshMonth(){
+  var ym = $("mMonth").value;
+  var tbody = document.querySelector("#monthTable tbody"); tbody.innerHTML="";
+  var total=0, i;
+  var filtered = [];
+  for(i=0;i<state.shifts.length;i++){
+    var s = state.shifts[i];
+    if (!startsWith(s.date, ym)) continue;
+    if (state.hideFriSat){
+      var wd = new Date(s.date+"T00:00:00").getDay();
+      if (wd===5 || wd===6) continue;
+    }
+    filtered.push(s);
+  }
+  filtered.sort(function(a,b){ return a.date.localeCompare(b.date); });
+  for(i=0;i<filtered.length;i++){
+    var ss = filtered[i], sum=0, j;
+    for(j=0;j<ss.workers.length;j++){ sum += Number(ss.workers[j].rate)||0; }
+    total += sum;
+    var tr = document.createElement("tr");
+    var names = []; for(j=0;j<ss.workers.length;j++){ names.push(ss.workers[j].name); }
+    tr.innerHTML = "<td>"+ss.date+"</td><td>"+ss.site+"</td><td>"+ss.workers.length+"</td><td>"+names.join(' | ')+"</td><td>"+sum.toFixed(2)+"</td>";
+    tbody.appendChild(tr);
+  }
+  document.getElementById("monthTotal").textContent = total.toFixed(2);
+  document.getElementById("friSatLabel").textContent = state.hideFriSat ? "إظهار الجمعة والسبت" : "إخفاء الجمعة والسبت";
+}
+
+function downloadCSV(rows, filename){
+  var i, j, out=[], row, cell, c;
+  for(i=0;i<rows.length;i++){
+    row = rows[i]; var r=[];
+    for(j=0;j<row.length;j++){
+      cell = String(row[j] == null ? "" : row[j]);
+      if (/[",\n]/.test(cell)) {{ c = '"' + cell.replace(/"/g,'""') + '"'; }} else {{ c = cell; }}
+      r.push(c);
+    }
+    out.push(r.join(","));
+  }
+  var csv = out.join("\n");
+  var blob = new Blob([csv], {type:"text/csv"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+  URL.revokeObjectURL(url); a.remove();
+}
+
+function exportCSV(){
+  var ym = document.getElementById("mMonth").value;
+  var rows = [["Date","Site","Workers Count","Workers Names","Total Wage"]];
+  var i, filtered = [];
+  for(i=0;i<state.shifts.length;i++){
+    var s = state.shifts[i];
+    if(!startsWith(s.date, ym)) continue;
+    if (state.hideFriSat){
+      var wd = new Date(s.date+"T00:00:00").getDay();
+      if (wd===5 || wd===6) continue;
+    }
+    filtered.push(s);
+  }
+  filtered.sort(function(a,b){ return a.date.localeCompare(b.date); });
+  for(i=0;i<filtered.length;i++){
+    var ss = filtered[i], total=0, j, names=[];
+    for(j=0;j<ss.workers.length;j++){ total += Number(ss.workers[j].rate)||0; names.push(ss.workers[j].name); }
+    rows.push([ss.date, String(ss.site).replace(/,/g," "), String(ss.workers.length), names.join(" | "), total.toFixed(2)]);
+  }
+  downloadCSV(rows, "timesheet-"+ym+".csv");
+}
+
+function addWorker(){
+  var name = document.getElementById("wName").value.replace(/^\s+|\s+$/g,"");
+  var rateTxt = document.getElementById("wRate").value;
+  var rate = normalizeRate(rateTxt);
+  if(!name || !isFinite(rate)){ alert("أدخل اسمًا صحيحًا وأجرًا يوميًا صحيحًا."); return; }
+  state.workers.push({{name:name, rate:rate}}); save(); toast();
+  document.getElementById("wName").value=""; document.getElementById("wRate").value="";
+  renderWorkers();
+}
+function delWorker(i){ state.workers.splice(i,1); save(); renderWorkers(); refreshMonth(); toast(); }
+
+function addShift(){
+  var date = document.getElementById("sDate").value;
+  var site = document.getElementById("sSite").value.replace(/^\s+|\s+$/g,"");
+  var notes = document.getElementById("sNotes").value.replace(/^\s+|\s+$/g,"");
+  var boxes = document.querySelectorAll('#workersSelect input[type="checkbox"]:checked');
+  var selected = []; var k;
+  for(k=0;k<boxes.length;k++){ selected.push(parseInt(boxes[k].getAttribute("data-index"),10)); }
+  if(!date || !site || selected.length===0){ alert("أدخل التاريخ والموقع واختر عمّالًا."); return; }
+  var workers = []; for(k=0;k<selected.length;k++){ var idx=selected[k]; workers.push({{ name: state.workers[idx].name, rate: state.workers[idx].rate }}); }
+  state.shifts.push({{ date:date, site:site, workers:workers, notes: notes||null }}); save(); toast();
+  document.getElementById("sNotes").value=""; var cbs = document.querySelectorAll('#workersSelect input[type="checkbox"]'); for(k=0;k<cbs.length;k++){ cbs[k].checked=false; }
+  if (document.getElementById("mMonth").value === date.substring(0,7)) refreshMonth();
+  renderSitesSelect();
+}
+
+function toggleFriSat(){ state.hideFriSat = !state.hideFriSat; save(); refreshMonth(); toast(); }
+function doPrint(){ window.print(); }
+function manualSave(){ save(); toast(); }
+function doReset(){
+  if(confirm("سيتم حذف البيانات المحلية (عمّال/أيام). هل أنت متأكد؟")){
+    localStorage.removeItem(DBKEY);
+    state = {{ workers: [], shifts: [], hideFriSat: true, dir: "rtl", logo: null, theme: "auto", brand: "איובי לחשמל ושיפוצים", accent:"#cc5a00" }};
+    save(); location.reload();
+  }
+}
+function toggleTheme(){
+  if(state.theme==="auto") state.theme="light";
+  else if(state.theme==="light") state.theme="dark";
+  else state.theme="auto";
+  save(); applyTheme(); toast();
+}
+
+var _lastWorkerRows = [];
+var _lastSiteRows = [];
+var _lastSiteName = "";
+
+function searchWorkerDays(){
+  var name = document.getElementById("qWorker").value.replace(/^\s+|\s+$/g,"");
+  var ym = document.getElementById("qMonth").value;
+  var applyFriSat = document.getElementById("chkAnalyticsFriSat").checked;
+  if(!name){ return; }
+  var rows = [], totalForWorker = 0, totalForMonth = 0, i;
+  for(i=0;i<state.shifts.length;i++){
+    var s = state.shifts[i];
+    var inMonth = !ym || startsWith(s.date, ym);
+    var wd = new Date(s.date+"T00:00:00").getDay();
+    if (applyFriSat && (wd===5 || wd===6)) continue;
+    var idx=-1, j;
+    for(j=0;j<s.workers.length;j++){ if (String(s.workers[j].name).toLowerCase()===name.toLowerCase()) {{ idx=j; break; }} }
+    if (idx!==-1){
+      var rate = Number(s.workers[idx].rate)||0;
+      totalForWorker += rate; if (inMonth) totalForMonth += rate;
+      var names=[], q; for(q=0;q<s.workers.length;q++){ names.push(s.workers[q].name); }
+      rows.push({{date:s.date, site:s.site, names:names.join(" | "), rate: rate}});
+    }
+  }
+  var sort = document.getElementById("workerSort").value;
+  rows.sort(function(a,b){ return sort==="dateAsc" ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date); });
+  var tbody = document.getElementById("workerTbody"); tbody.innerHTML="";
+  for(i=0;i<rows.length;i++){
+    var r = rows[i]; var tr=document.createElement("tr");
+    tr.innerHTML = "<td>"+r.date+"</td><td>"+r.site+"</td><td>"+r.names+"</td><td>"+r.rate.toFixed(2)+"</td>";
+    tbody.appendChild(tr);
+  }
+  document.getElementById("workerSummary").innerHTML = "العامل: <strong>"+name+"</strong> — عدد الأيام: <strong>"+rows.length+"</strong> — إجمالي أجره: <strong>"+totalForWorker.toFixed(2)+"</strong>";
+  document.getElementById("workerResult").className = rows.length===0 ? "hidden" : "";
+  var card = document.getElementById("workerMonthCard");
+  if (ym){ card.className="card"; card.innerHTML = "<strong>هذا الشهر "+ym+"</strong><br>إجمالي أجر "+name+": <strong>"+totalForMonth.toFixed(2)+"</strong>"; }
+  else { card.className="card"; card.innerHTML = "<strong>كل الأشهر</strong><br>إجمالي أجر "+name+": <strong>"+totalForWorker.toFixed(2)+"</strong>"; }
+  _lastWorkerRows = rows;
+}
+
+function exportWorkerCSV(){
+  var name = document.getElementById("qWorker").value || "worker";
+  var rows = [["Date","Site","Names","Worker Wage"]];
+  var i; for(i=0;i<_lastWorkerRows.length;i++){ var r=_lastWorkerRows[i]; rows.push([r.date, r.site, r.names, r.rate.toFixed(2)]); }
+  downloadCSV(rows, "worker-"+name+".csv");
+}
+
+function siteStatistics(){
+  var site = document.getElementById("siteSelect").value;
+  var ym = document.getElementById("qMonth").value;
+  var applyFriSat = document.getElementById("chkAnalyticsFriSat").checked;
+  if(!site || site==="—"){ return; }
+  var rows = []; var workerDayCount = {}; var siteTotal = 0; var i;
+  for(i=0;i<state.shifts.length;i++){
+    var s = state.shifts[i];
+    if (String(s.site).replace(/^\s+|\s+$/g,"") !== String(site).replace(/^\س+|\س+$/g,"")) continue;
+    if (ym && !startsWith(s.date, ym)) continue;
+    var wd = new Date(s.date+"T00:00:00").getDay();
+    if (applyFriSat && (wd===5 || wd===6)) continue;
+    var totalDay = 0, j;
+    for(j=0;j<s.workers.length;j++){ totalDay += Number(s.workers[j].rate)||0; workerDayCount[s.workers[j].name] = (workerDayCount[s.workers[j].name]||0)+1; }
+    siteTotal += totalDay;
+    var names = []; for(j=0;j<s.workers.length;j++){ names.push(s.workers[j].name); }
+    rows.push({{date:s.date, workers:names, total: totalDay}});
+  }
+  var sort = document.getElementById("siteSort").value;
+  rows.sort(function(a,b){ return sort==="dateAsc" ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date); });
+  var tbody = document.getElementById("siteTbody"); tbody.innerHTML="";
+  for(i=0;i<rows.length;i++){
+    var rr = rows[i]; var tr=document.createElement("tr");
+    tr.innerHTML = "<td>"+rr.date+"</td><td>"+rr.workers.join(" | ")+"</td><td>"+rr.workers.length+"</td><td>"+rr.total.toFixed(2)+"</td>";
+    tbody.appendChild(tr);
+  }
+  document.getElementById("siteSummary").innerHTML = "الموقع: <strong>"+site+"</strong> — عدد الأيام: <strong>"+rows.length+"</strong> — إجمالي مصروفات: <strong>"+siteTotal.toFixed(2)+"</strong>";
+  document.getElementById("siteResult").className = rows.length===0 ? "hidden" : "";
+
+  var arr=[], key; for(key in workerDayCount){ if(workerDayCount.hasOwnProperty(key)) arr.push({{name:key, count:workerDayCount[key]}}); }
+  arr.sort(function(a,b){ return b.count - a.count; });
+  var wtbody = document.getElementById("siteWorkerDays"); wtbody.innerHTML="";
+  for(i=0;i<arr.length;i++){ var tr2=document.createElement("tr"); tr2.innerHTML = "<td>"+arr[i].name+"</td><td>"+arr[i].count+"</td>"; wtbody.appendChild(tr2); }
+
+  _lastSiteRows = rows; _lastSiteName = site;
+}
+
+function exportSiteCSV(){
+  var site = (_lastSiteName || "site").replace(/,/g," ");
+  var rows = [["Date","Workers","Count","Total Day Wage"]];
+  var i; for(i=0;i<_lastSiteRows.length;i++){ var r=_lastSiteRows[i]; rows.push([r.date, r.workers.join(" | "), String(r.workers.length), r.total.toFixed(2)]); }
+  downloadCSV(rows, "site-"+site+".csv");
+}
+
+function printWorkerReport(){
+  if(!_lastWorkerRows.length) {{ searchWorkerDays(); if(!_lastWorkerRows.length) return; }}
+  var name = document.getElementById("qWorker").value;
+  var ym = document.getElementById("qMonth").value;
+  var logo = document.getElementById("logo").src || "";
+  var rowsHTML = ""; var i;
+  for(i=0;i<_lastWorkerRows.length;i++){ var r=_lastWorkerRows[i]; rowsHTML += "<tr><td>"+r.date+"</td><td>"+r.site+"</td><td>"+r.names+"</td><td>"+r.rate.toFixed(2)+"</td></tr>"; }
+  var period = ym ? "شهر "+ym : "كل الأشهر";
+  var html = "<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'><title>تقرير - "+name+"</title>"+
+  "<style>body{{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;margin:24px}}header{{display:flex;align-items:center;gap:12px;margin-bottom:12px}}img{{width:68px;height:68px;object-fit:contain;border:1px solid #eee;border-radius:12px}}h1{{margin:0;font-size:22px}}.muted{{color:#666}}table{{width:100%;border-collapse:collapse;margin-top:10px}}th,td{{border:1px solid #ddd;padding:8px;text-align:start}}thead th{{background:#fafafa}}</style></head><body>"+
+  "<header><img src='"+logo+"'><div><h1>"+document.getElementById("brandTitle").textContent+"</h1><div class='muted'>تقرير — "+name+" — "+period+"</div></div></header>"+
+  "<table><thead><tr><th>التاريخ</th><th>الموقع</th><th>الأسماء</th><th>أجر العامل</th></tr></thead><tbody>"+rowsHTML+"</tbody></table>"+
+  "<script>window.print();</script></body></html>";
+  var w = window.open("", "_blank"); if(w){ w.document.write(html); w.document.close(); }
+}
+
+function printSiteReport(){
+  if(!_lastSiteRows.length) {{ siteStatistics(); if(!_lastSiteRows.length) return; }}
+  var site = _lastSiteName;
+  var ym = document.getElementById("qMonth").value;
+  var logo = document.getElementById("logo").src || "";
+  var rowsHTML = ""; var i;
+  for(i=0;i<_lastSiteRows.length;i++){ var r=_lastSiteRows[i]; rowsHTML += "<tr><td>"+r.date+"</td><td>"+r.workers.join(" | ")+"</td><td>"+r.workers.length+"</td><td>"+r.total.toFixed(2)+"</td></tr>"; }
+  var period = ym ? "شهر "+ym : "كل الأشهر";
+  var html = "<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'><title>תقرير - "+site+"</title>"+
+  "<style>body{{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;margin:24px}}header{{display:flex;align-items:center;gap:12px;margin-bottom:12px}}img{{width:68px;height:68px;object-fit:contain;border:1px solid #eee;border-radius:12px}}h1{{margin:0;font-size:22px}}.muted{{color:#666}}table{{width:100%;border-collapse:collapse;margin-top:10px}}th,td{{border:1px solid #ddd;padding:8px;text-align:start}}thead th{{background:#fafafa}}</style></head><body>"+
+  "<header><img src='"+logo+"'><div><h1>"+document.getElementById("brandTitle").textContent+"</h1><div class='muted'>تقرير — "+site+" — "+period+"</div></div></header>"+
+  "<table><thead><tr><th>التاريخ</th><th>العمّال</th><th>العدد</th><th>الإجمالي</th></tr></thead><tbody>"+rowsHTML+"</tbody></table>"+
+  "<script>window.print();</script></body></html>";
+  var w2 = window.open("", "_blank"); if(w2){ w2.document.write(html); w2.document.close(); }
+}
+
+function loadLogo(){
+  if (state.logo){ document.getElementById("logo").src = state.logo; }
+  else { document.getElementById("logo").src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='68'%3E%3Crect width='100%25' height='100%25' rx='12' ry='12' fill='%23ffe3cc'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-size='14' fill='%23cc5a00' font-family='Arial'%3ELOGO%3C/text%3E%3C/svg%3E"; }
+}
+function onPickLogo(e){
+  var f = e.target.files && e.target.files[0]; if(!f) return;
+  var r = new FileReader();
+  r.onload = function(){ state.logo = r.result; save(); loadLogo(); toast(); };
+  r.readAsDataURL(f);
+}
+function clearLogo(){ state.logo = null; save(); loadLogo(); toast(); }
+
+function exportJSON(){
+  var data = JSON.stringify(state, null, 2);
+  var blob = new Blob([data], {type:"application/json"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a"); a.href = url; a.download = "timesheet-pwa-backup.json"; document.body.appendChild(a); a.click();
+  URL.revokeObjectURL(url); a.remove();
+}
+function importJSONFile(e){
+  var file = e.target.files && e.target.files[0]; if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    try{
+      var obj = JSON.parse(reader.result);
+      if (!obj || typeof obj !== "object") throw new Error("Bad JSON");
+      if (!obj.workers || !obj.shifts) throw new Error("Missing arrays");
+      state.workers = obj.workers; state.shifts = obj.shifts;
+      state.hideFriSat = !!obj.hideFriSat; state.dir = obj.dir || state.dir; state.logo = obj.logo || state.logo;
+      state.theme = obj.theme || state.theme; state.brand = obj.brand || state.brand; state.accent = obj.accent || state.accent;
+      save(); renderWorkers(); renderSitesSelect(); refreshMonth(); loadLogo(); applyTheme(); toast();
+    }catch(err){ alert("ملف غير صالح."); }
+  };
+  reader.readAsText(file);
+}
+
+(function init(){
+  document.getElementById("btnAddWorker").addEventListener("click", addWorker);
+  document.getElementById("wName").addEventListener("keydown", function(e){ if(e.key==="Enter") addWorker(); });
+  document.getElementById("wRate").addEventListener("keydown", function(e){ if(e.key==="Enter") addWorker(); });
+
+  document.getElementById("btnAddShift").addEventListener("click", addShift);
+  document.getElementById("btnShow").addEventListener("click", refreshMonth);
+  document.getElementById("btnFriSat").addEventListener("click", toggleFriSat);
+  document.getElementById("btnPrint").addEventListener("click", doPrint);
+  document.getElementById("btnExport").addEventListener("click", exportCSV);
+
+  document.getElementById("btnSearchWorker").addEventListener("click", searchWorkerDays);
+  document.getElementById("btnExportWorker").addEventListener("click", exportWorkerCSV);
+  document.getElementById("btnPrintWorker").addEventListener("click", printWorkerReport);
+
+  document.getElementById("btnSiteStats").addEventListener("click", siteStatistics);
+  document.getElementById("btnExportSite").addEventListener("click", exportSiteCSV);
+  document.getElementById("btnPrintSite").addEventListener("click", printSiteReport);
+
+  document.getElementById("logoPicker").addEventListener("change", onPickLogo);
+  document.getElementById("btnClearLogo").addEventListener("click", clearLogo);
+  document.getElementById("btnExportJSON").addEventListener("click", exportJSON);
+  document.getElementById("importJSON").addEventListener("change", importJSONFile);
+  document.getElementById("btnSaveState").addEventListener("click", function(){ save(); toast(); });
+  document.getElementById("btnReset").addEventListener("click", function(){ 
+    if(confirm("سيتم حذف البيانات المحلية (عمّال/أيام). هل أنت متأكد؟")){
+      localStorage.removeItem(DBKEY);
+      state = {{ workers: [], shifts: [], hideFriSat: true, dir: "rtl", logo: null, theme: "auto", brand: "איובי לחשמל ושיפוצים", accent:"#cc5a00" }};
+      save(); location.reload();
+    }
+  });
+  document.getElementById("btnTheme").addEventListener("click", function(){
+    if(state.theme==="auto") state.theme="light";
+    else if(state.theme==="light") state.theme="dark";
+    else state.theme="auto";
+    save(); applyTheme(); toast();
+  });
+
+  var now = new Date(); document.getElementById("mMonth").value = now.toISOString().slice(0,7); document.getElementById("qMonth").value="";
+  loadLogo(); renderWorkers(); renderSitesSelect(); refreshMonth(); applyTheme();
+})();
+</script>
+</body>
+</html>
